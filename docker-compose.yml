@@ -1,0 +1,61 @@
+services:
+  # Laravel Application Service
+  drupal:
+    build:
+      context: .
+      dockerfile: ./configs/php/Dockerfile
+    image: drupal-app
+    container_name: drupal-app
+    volumes:
+      - ./cms-2.1.0:/var/www/html
+    networks:
+      - drupal_network  # Define the network here
+  nginx:
+    build:
+      context: .
+      dockerfile: ./configs/nginx/Dockerfile
+    image: drupal-nginx
+    container_name: drupal-nginx    
+    ports:
+      - "8089:80" 
+    volumes:
+      - ./cms-2.1.0:/var/www/html
+    depends_on:
+      - drupal
+    networks:
+      - drupal_network
+
+  # Database Service (MySQL)
+  db:
+    image: mysql:9.6.0
+    container_name: drupal-db
+    environment:
+      MYSQL_DATABASE: helthcare
+      MYSQL_ROOT_PASSWORD: helthcarepwd
+    ports:
+      - "33306:3306"  # Map port 33306 on host to port 3306 in the container
+    volumes:
+      - ./mysql:/var/lib/mysql
+    networks:
+      - drupal_network  # Reference the same network here
+
+  # Node.js Service
+  # node:
+  #   build:
+  #     context: .
+  #     dockerfile: ./configs/node/Dockerfile
+  #   image: laravel-node
+  #   container_name: laravel-node   
+  #   volumes:
+  #     - ./src:/var/www/html
+  #     - /var/www/html/node_modules
+  #   networks:
+  #     - drupal_network
+  #   environment:
+  #     - VITE_PORT=5173
+  #     - VITE_HOST=0.0.0.0
+  #   ports:
+  #     - "5173:5173"
+networks:
+  drupal_network:
+    driver: bridge
